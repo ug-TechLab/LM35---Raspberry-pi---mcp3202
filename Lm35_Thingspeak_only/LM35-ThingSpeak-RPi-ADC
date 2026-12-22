@@ -6,8 +6,8 @@ spi=spidev.SpiDev()
 spi.open(0,0)
 spi.max_speed_hz=1350000
 
-API_KEY="MDB37C30JBLASFF3"
-CHANNEL_ID="3299957"
+API_KEY="YOUR_API_KEY"
+CHANNEL_ID="YOUR_CHANNEL_ID"
 URL="https://api.thingspeak.com/update"
 
 
