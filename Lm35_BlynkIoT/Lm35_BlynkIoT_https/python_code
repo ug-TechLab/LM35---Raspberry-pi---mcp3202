@@ -1,0 +1,63 @@
+import spidev
+import time
+import requests
+
+# Blynk Auth Token
+BLYNK_AUTH_TOKEN = "PASTE_YOUR_NEW_AUTH_TOKEN_HERE"
+
+# Blynk HTTPS API URL
+BLYNK_URL = "https://blr1.blynk.cloud/external/api/update"
+
+# SPI Setup
+spi = spidev.SpiDev()
+spi.open(0, 0)
+spi.max_speed_hz = 1350000
+
+# Function to read MCP3202
+def read_mcp3202(channel):
+    adc = spi.xfer2([1, (2+channel)<<6, 0])
+    data = ((adc[1] & 31) << 8) + adc[2]
+    return data
+
+try:
+    while True:
+
+        # Read ADC value from channel 0
+        raw_data = read_mcp3202(0)
+
+        # Convert ADC value into voltage
+        voltage = (raw_data * 5) / 4095
+
+        # Convert voltage into temperature
+        temperature = voltage * 100
+
+        # Display temperature on Raspberry Pi
+        print(f"Temperature: {temperature:.2f} °C")
+
+        # Send temperature to Blynk using HTTPS API
+        try:
+            response = requests.get(
+                BLYNK_URL,
+                params={
+                    "token": BLYNK_AUTH_TOKEN,
+                    "V0": temperature
+                },
+                timeout=10
+            )
+
+            response.raise_for_status()
+
+            print("Data sent to Blynk:", response.text)
+
+        except requests.RequestException as e:
+            print("Blynk sending error:", e)
+
+        # Wait for 2 seconds
+        time.sleep(2)
+
+except KeyboardInterrupt:
+    print("Program stopped")
+
+finally:
+    spi.close()
+    print("SPI connection closed")
